@@ -1,0 +1,6 @@
+.android-sdk/
+.android-repository.xml
+build/
+*.jks
+*.keystore
+*.log

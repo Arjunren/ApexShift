@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>Apex Shift</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="sim.js"></script>
+  <script defer src="room.js"></script>
+  <script defer src="view.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <canvas id="world" aria-label="3D racing view"></canvas>
+  <div id="vignette"></div>
+  <div id="interface">
+    <header id="nav">
+      <button class="brand" data-page="garage" aria-label="Apex Shift garage"><span class="mark" aria-hidden="true">A</span> APEX<span class="brand-accent">SHIFT</span></button>
+      <nav aria-label="Main menu">
+        <button data-page="garage">Garage</button>
+        <button data-page="solo">Single Player</button>
+        <button data-page="lan">Local Wi-Fi</button>
+      </nav>
+      <button id="settings-open" class="icon" aria-label="Settings">⚙</button>
+    </header>
+
+    <main id="garage" class="menu garage">
+      <section class="garage-info">
+        <div id="category" class="eyebrow"></div>
+        <h1 id="car-title"></h1>
+        <p id="car-description"></p>
+        <div id="stats" class="stats"></div>
+        <div id="paints" class="paints" aria-label="Paint colors"></div>
+        <div id="paint-label" class="muted"></div>
+      </section>
+      <div id="turntable" aria-label="Drag to rotate the car">
+        <span>↔ &nbsp; DRAG TO ROTATE</span>
+        <button id="rotate" class="ghost" aria-label="Rotate car 45 degrees">↻</button>
+      </div>
+      <footer class="garage-footer">
+        <div id="roster" aria-label="Car roster"></div>
+        <button id="open-solo" class="primary">Race Setup <span aria-hidden="true">↗</span></button>
+      </footer>
+    </main>
+
+    <main id="solo" class="menu panel" hidden>
+      <div class="eyebrow">SINGLE PLAYER</div>
+      <h1>Race Setup</h1>
+      <div class="mode-select" id="modes" aria-label="Race mode">
+        <button data-mode="race"><strong>Quick Race</strong><small>Race the field</small></button>
+        <button data-mode="trial"><strong>Time Trial</strong><small>Chase your best lap</small></button>
+        <button data-mode="drift"><strong>Drift Attack</strong><small>Link your slides</small></button>
+      </div>
+      <div class="setup-row"><span>Circuit</span><strong>Meridian Circuit</strong></div>
+      <label class="setup-row">Laps <select id="solo-laps" aria-label="Laps"></select></label>
+      <label class="setup-row solo-ai">Difficulty <select id="difficulty">
+        <option value="0">Club</option><option value="1" selected>Sport</option><option value="2">Pro</option>
+      </select></label>
+      <label class="setup-row solo-ai">Opponents <select id="solo-bots">
+        <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+        <option value="4">4</option><option value="5">5</option>
+      </select></label>
+      <div id="solo-record" class="muted" hidden></div>
+      <button id="start-solo" class="primary wide">Start Race <span aria-hidden="true">↗</span></button>
+    </main>
+
+    <main id="lan" class="menu panel" hidden>
+      <div class="eyebrow">MULTIPLAYER</div>
+      <h1>Local Wi-Fi</h1>
+      <label class="setup-row" for="driver-name">Driver name <input id="driver-name" maxlength="20" autocomplete="off" placeholder="Driver"></label>
+      <div class="net-actions">
+        <button id="create-room" class="primary">Create Room <span aria-hidden="true">＋</span></button>
+        <button id="scan-rooms" class="ghost">Find Rooms <span aria-hidden="true">↻</span></button>
+      </div>
+      <div id="rooms" aria-live="polite"></div>
+      <form id="manual" class="manual">
+        <label class="sr-only" for="host-ip">Host IPv4 address</label>
+        <input id="host-ip" inputmode="decimal" maxlength="15" autocomplete="off" placeholder="Host IPv4 address">
+        <button class="ghost" type="submit">Join Room</button>
+      </form>
+      <p id="lan-status" class="muted" role="status">Connect the devices to the same Wi-Fi network.</p>
+    </main>
+
+    <main id="lobby" class="menu panel" hidden>
+      <div class="eyebrow">LOCAL WI-FI</div>
+      <h1>Race Room</h1>
+      <p id="room-address" class="muted"></p>
+      <div class="setup-row"><span>Circuit</span><strong>Meridian Circuit</strong></div>
+      <label class="setup-row">Laps <select id="lobby-laps" aria-label="Room laps"></select></label>
+      <label class="setup-row">Bot slots <select id="lobby-bots" aria-label="Room bot slots"></select></label>
+      <ul id="drivers" aria-label="Driver list"></ul>
+      <div class="net-actions">
+        <button id="ready" class="ghost">Ready</button>
+        <button id="host-start" class="primary">Start Race <span aria-hidden="true">↗</span></button>
+      </div>
+      <button id="leave" class="ghost small">Leave Room</button>
+    </main>
+
+    <main id="hud" hidden>
+      <div class="race-left">
+        <div class="hud-group">
+          <div><small>POSITION</small><strong id="position">1 / 2</strong></div>
+          <div><small>LAP</small><strong id="lap">1 / 1</strong></div>
+          <div><small>LAP TIME</small><strong id="lap-time">0:00.000</strong></div>
+        </div>
+        <div id="drift-hud" hidden><small>DRIFT SCORE</small><strong id="score">0</strong><span id="combo"></span></div>
+      </div>
+      <div class="race-right">
+        <button id="pause" class="icon" aria-label="Race menu">Ⅱ</button>
+        <canvas aria-label="Minimap" id="map" width="238" height="170"></canvas>
+      </div>
+      <div id="message" aria-live="polite"></div>
+      <output id="performance" hidden></output>
+      <div id="speed"><strong id="speed-value">0</strong><small>KM/H</small></div>
+      <div id="touch" aria-label="Driving controls">
+        <div class="pedals steering">
+          <button data-input="left" aria-label="Steer left">‹</button>
+          <button data-input="right" aria-label="Steer right">›</button>
+        </div>
+        <div class="pedals drive">
+          <button data-input="reset" aria-label="Reset to checkpoint">↺</button>
+          <button data-input="handbrake" aria-label="Handbrake">DRIFT</button>
+          <button data-input="brake" aria-label="Brake">BRAKE</button>
+          <button data-input="gas" aria-label="Throttle">GAS</button>
+        </div>
+      </div>
+    </main>
+
+    <main id="results" class="menu panel results" hidden>
+      <div class="eyebrow" id="results-mode">MERIDIAN CIRCUIT</div>
+      <h1>Race Results</h1>
+      <p id="result-summary"></p>
+      <ol id="result-list"></ol>
+      <p id="rematch-status" class="muted" role="status"></p>
+      <div class="net-actions">
+        <button id="result-main" class="primary">Rematch <span aria-hidden="true">↻</span></button>
+        <button id="result-exit" class="ghost">Exit</button>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="settings">
+    <form method="dialog">
+      <div class="dialog-header"><h2>Settings</h2><button aria-label="Close settings" class="icon">×</button></div>
+    </form>
+    <label class="setup-row">Steering <select id="steering-mode"><option value="touch">Touch</option><option value="tilt">Tilt</option></select></label>
+    <label class="setup-row">Sensitivity <input id="sensitivity" type="range" min=".55" max="1.55" value="1" step=".05"></label>
+    <label class="setup-row">Steering assist <input id="assist" type="range" min="0" max="1" value=".3" step=".05"></label>
+    <label class="setup-row tilt-row" hidden>Tilt center <button id="calibrate" class="ghost small">Calibrate</button></label>
+    <label class="setup-row">Graphics <select id="quality"><option value="0">Battery · 30 FPS</option><option value="1">Balanced · 60 FPS</option><option value="2">High · 60 FPS</option></select></label>
+    <label class="setup-row">Tire smoke <select id="smoke"><option value="0">Off</option><option value="1">Light</option><option value="2">Full</option></select></label>
+    <label class="setup-row">Sound <input id="sound" type="checkbox"></label>
+    <label class="setup-row">Vibration <input id="vibration" type="checkbox"></label>
+    <label class="setup-row">Frame-rate display <input id="show-fps" type="checkbox"></label>
+    <p class="control-guide">Keyboard: WASD or arrows, Space to drift, R to reset. Gamepad: left stick, triggers, X to drift, Y to reset.</p>
+  </dialog>
+  <dialog id="race-menu">
+    <form method="dialog">
+      <h2 id="pause-title">Paused</h2>
+      <button class="primary wide" value="resume">Resume</button>
+      <button class="ghost wide" value="exit">Leave Race</button>
+    </form>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+  <div id="fatal" hidden><strong>Apex Shift</strong><p id="fatal-reason"></p></div>
+</body>
+</html>
